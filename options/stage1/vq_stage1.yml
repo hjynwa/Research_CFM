@@ -1,0 +1,27 @@
+# Copy to CFM/options/stage1/vq_stage1.yml.
+# This is an asset specification, NOT a Stage-1 training configuration.
+# Fill required asset fields using the actual Stage-1 training configuration.
+# Keep remap: null: null is explicitly required for that field in v1.
+# Never guess values merely to make a checkpoint load.
+model_type: VQModel
+quantizer_type: VectorQuantizer2
+n_embed: null
+embed_dim: null
+input_range: null  # Required: minus_one_one or zero_one
+remap: null       # Only null is supported in v1
+legacy: true
+beta: 0.25
+sane_index_shape: true
+ddconfig:
+  double_z: false
+  z_channels: null
+  resolution: null
+  in_channels: 3
+  out_ch: 3
+  ch: null
+  ch_mult: null
+  num_res_blocks: null
+  attn_resolutions: null  # Fill [] if the original configuration uses an empty list
+  dropout: null
+  resamp_with_conv: null
+

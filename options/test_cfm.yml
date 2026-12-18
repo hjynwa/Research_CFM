@@ -1,0 +1,73 @@
+name: CFM_test
+model_type: CFMModel
+scale: 1
+num_gpu: 1
+manual_seed: 42
+find_unused_parameters: false
+
+stage1:
+  config_path: options/stage1/vq_stage1.yml
+  checkpoint:
+    path: __REQUIRED_STAGE1_CHECKPOINT__
+    state_dict_key: state_dict
+    strip_prefix: ''
+    ignore_prefixes: ['loss.']
+    expected_sha256: null
+
+network_g:
+  type: CFMNet
+  hidden_size: 512
+  depth: 8
+  num_heads: 8
+  mlp_ratio: 4.0
+  time_embed_dim: 256
+  dropout: 0.0
+
+geometry:
+  metric: centered_cosine
+  center: codebook_mean
+  normalize: true
+  eps: 1.0e-8
+
+flow:
+  path_type: linear_embedding
+  source: lq_code
+  target: hq_code
+  prediction_type: remaining_displacement
+  start_probability: 0.25
+  time_sampling: uniform
+
+retrieval:
+  type: full_codebook
+  token_chunk_size: 1024
+  code_chunk_size: 8192
+  precision: fp32
+
+sampling:
+  num_steps: 4
+  update_rule: remaining_time
+  synchronous: true
+  return_trace: false
+
+datasets:
+  test:
+    name: restoration_test
+    type: CFMPairedDataset
+    dataroot_gt: __REQUIRED_TEST_HQ_DIR__
+    dataroot_lq: __REQUIRED_TEST_LQ_DIR__
+    filename_tmpl: '{}'
+    io_backend: {type: disk}
+
+path:
+  pretrain_network_g: __REQUIRED_STAGE2_CHECKPOINT__
+  param_key_g: params
+  strict_load_g: true
+
+val:
+  save_img: true
+  compare_steps: [1, 2, 4, 8]
+  compare_no_feedback: true
+  cosine_thresholds: [0.90, 0.95, 0.99]
+  tail_ratio: 0.10
+  save_trajectory: true
+
