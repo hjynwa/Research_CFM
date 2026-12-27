@@ -1,6 +1,6 @@
-## IACB
+## IADC
 
-[索引对齐双码本训练与推理指南](IACB_README.md)
+[索引对齐双码本训练与推理指南](IADC_README.md)
 
 ## CFM project
 

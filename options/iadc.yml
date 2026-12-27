@@ -1,12 +1,12 @@
 num_gpu: auto
 manual_seed: 42
-work_dir: experiments/IACB
+work_dir: experiments/IADC
 log_every: 100
 
 stage1:
-  config_path: options/stage1/iacb_hq.yml
+  config_path: options/stage1/iadc_hq.yml
   checkpoint:
-    path: experiments/IACB/hq.pth
+    path: experiments/IADC/hq.pth
     state_dict_key: state_dict
     strip_prefix: ''
     ignore_prefixes: ['loss.']
@@ -27,7 +27,7 @@ lq_train:
 
 datasets:
   train:
-    name: iacb_train
+    name: iadc_train
     type: CFMPairedDataset
     dataroot_gt: datasets/train/hq
     dataroot_lq: datasets/train/lq
@@ -39,7 +39,7 @@ datasets:
     num_worker_per_gpu: 4
     batch_size_per_gpu: 4
   val:
-    name: iacb_val
+    name: iadc_val
     type: CFMPairedDataset
     dataroot_gt: datasets/val/hq
     dataroot_lq: datasets/val/lq

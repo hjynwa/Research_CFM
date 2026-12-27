@@ -1,4 +1,4 @@
-"""Single-device IACB training, paired evaluation and LQ-only restoration."""
+"""Single-device IADC training, paired evaluation and LQ-only restoration."""
 import argparse
 import json
 from dataclasses import asdict
@@ -11,7 +11,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from archs.iacb import IACB, initialize, paired_targets
+from archs.iadc import IADC, initialize, paired_targets
 from cfm.checkpoint import load_stage1_adapter
 from cfm.config import load_stage1_spec, stage1_topology
 from cfm.metrics import image_metrics
@@ -76,8 +76,8 @@ def train_hq(opt, spec, device, output):
 def load_student(path, teacher):
     state = torch.load(path, map_location='cpu', weights_only=True)
     if state['stage1'] != asdict(teacher.metadata):
-        raise ValueError('Stage-1 weights or topology do not match the IACB checkpoint')
-    model = IACB(teacher, reconstruction=state['reconstruction'])
+        raise ValueError('Stage-1 weights or topology do not match the IADC checkpoint')
+    model = IADC(teacher, reconstruction=state['reconstruction'])
     model.load_state_dict(state['student'], strict=True)
     return model, state
 
@@ -139,7 +139,7 @@ def run(opt, action, checkpoint=None, source=None, destination=None):
     teacher.to(device)
     if action == 'init':
         reconstruction = opt['lq_train']['rec_weight'] > 0
-        model = IACB(teacher, reconstruction)
+        model = IADC(teacher, reconstruction)
         counts = initialize(model, teacher, paired_loader(opt, 'train'))
         print(f'Initialized {int((counts > 0).sum())}/{teacher.K} codes from {int(counts.sum())} tokens')
         save({'student': model.state_dict(), 'stage1': asdict(meta), 'epoch': 0,
@@ -168,7 +168,7 @@ def run(opt, action, checkpoint=None, source=None, destination=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['stage1', 'init', 'train', 'eval', 'infer'])
-    parser.add_argument('-opt', default='options/iacb.yml')
+    parser.add_argument('-opt', default='options/iadc.yml')
     parser.add_argument('--device', choices=['cpu', 'cuda'])
     parser.add_argument('--checkpoint')
     parser.add_argument('--input')

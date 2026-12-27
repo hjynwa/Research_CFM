@@ -5,15 +5,15 @@ import pytest
 import torch
 from torch.nn import functional as F
 
-from archs.iacb import IACB, initialize
+from archs.iadc import IADC, initialize
 from cfm.assets import build_assets
 from scripts.common import load_options
-from scripts.iacb import run
+from scripts.iadc import run
 
 
 def test_conditional_means_and_supervision(experiment):
     teacher, *_ = build_assets(experiment, 'cpu')
-    model = IACB(teacher, reconstruction=True).eval()
+    model = IADC(teacher, reconstruction=True).eval()
     initial = model.codes.detach().clone()
     lq, gt = torch.rand(2, 3, 16, 16), torch.rand(2, 3, 16, 16)
     target = teacher.encode_indices(gt).indices
@@ -38,8 +38,8 @@ def test_conditional_means_and_supervision(experiment):
     assert model.quant_conv.weight.data_ptr() != teacher.quant_conv.weight.data_ptr()
 
 
-def test_iacb_pipeline(experiment, tmp_path):
-    opt = load_options(Path(__file__).parents[1] / 'options/iacb.yml', 'cpu')
+def test_iadc_pipeline(experiment, tmp_path):
+    opt = load_options(Path(__file__).parents[1] / 'options/iadc.yml', 'cpu')
     opt.update(stage1=experiment['stage1'], datasets=experiment['datasets'], work_dir=str(tmp_path))
     opt['hq_train'].update(epochs=1, gan_start=0)
     opt['lq_train']['epochs'] = 1

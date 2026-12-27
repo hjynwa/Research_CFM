@@ -1,6 +1,6 @@
-# IACB | 索引对齐双码本图像恢复
+# IADC | 索引对齐双码本图像恢复
 
-IACB 用配准的 LQ/HQ 图像对学习两套码本。冻结的 HQ 模型定义每个索引的含义，LQ 编码器和 LQ 码本学习从退化图像预测这个索引。推理只需要 LQ 图像和两阶段的权重。
+IADC 用配准的 LQ/HQ 图像对学习两套码本。冻结的 HQ 模型定义每个索引的含义，LQ 编码器和 LQ 码本学习从退化图像预测这个索引。推理只需要 LQ 图像和两阶段的权重。
 
 ```text
 训练    HQ → 冻结 HQ Encoder → HQ 量化 → 目标索引 k
@@ -25,7 +25,7 @@ python -m pip install 'setuptools<81' wheel 'numpy<2' torch==2.1.2 torchvision==
 python -m pip install --no-build-isolation -r requirements.txt
 ```
 
-编辑 [options/iacb.yml](options/iacb.yml)。默认目录布局如下，训练和验证要使用互不重叠的图像。
+编辑 [options/iadc.yml](options/iadc.yml)。默认目录布局如下，训练和验证要使用互不重叠的图像。
 
 ```text
 datasets/train/hq/scene/001.png
@@ -43,19 +43,19 @@ datasets/val/lq/scene/002.png
 
 **已有 HQ 模型时直接跳到 Stage 2.1**。先填写 `stage1.config_path` 和 `stage1.checkpoint.path`。拓扑、归一化范围、量化器参数必须匹配已有权重。支持 taming VQModel 的单码本 VectorQuantizer2，无 remap。Lightning 权重通常使用 `state_dict_key: state_dict`，裸权重字典使用 `null`。可配置 `strip_prefix` 和 `ignore_prefixes`。
 
-从头训练可使用 [示例拓扑](options/stage1/iacb_hq.yml)，默认 K=1024、D=256、下采样 8 倍。此步骤只需要训练集 HQ 目录。
+从头训练可使用 [示例拓扑](options/stage1/iadc_hq.yml)，默认 K=1024、D=256、下采样 8 倍。此步骤只需要训练集 HQ 目录。
 
 ```bash
-python -m scripts.iacb stage1
+python -m scripts.iadc stage1
 ```
 
-生成器使用 RGB L1 和 VQ 损失。默认完成 10000 次更新后加入权重 0.05 的对抗项，使用局部判别器和 hinge loss。设置 `hq_train.gan_weight: 0` 可关闭对抗训练。每轮覆盖保存 `experiments/IACB/hq.pth`，仅含 HQ 生成器权重和轮次。进入下一阶段前固定这份权重，后续会核对其 SHA-256 和拓扑摘要。
+生成器使用 RGB L1 和 VQ 损失。默认完成 10000 次更新后加入权重 0.05 的对抗项，使用局部判别器和 hinge loss。设置 `hq_train.gan_weight: 0` 可关闭对抗训练。每轮覆盖保存 `experiments/IADC/hq.pth`，仅含 HQ 生成器权重和轮次。进入下一阶段前固定这份权重，后续会核对其 SHA-256 和拓扑摘要。
 
 ## 3. Stage 2.1 · 按 HQ 索引初始化 LQ 码本
 
 ```bash
-python -m scripts.iacb init
-python -m scripts.iacb eval --checkpoint experiments/IACB/init.pth
+python -m scripts.iadc init
+python -m scripts.iadc eval --checkpoint experiments/IADC/init.pth
 ```
 
 1. 冻结整个 HQ 模型，独立复制 encoder 和 quant_conv 到 LQ 分支。
@@ -67,8 +67,8 @@ python -m scripts.iacb eval --checkpoint experiments/IACB/init.pth
 ## 4. Stage 2.2 · 监督微调
 
 ```bash
-python -m scripts.iacb train
-python -m scripts.iacb eval
+python -m scripts.iadc train
+python -m scripts.iadc eval
 ```
 
 默认从 `init.pth` 开始，训练 LQ 编码器、投影层和码本。令 $q=e^l_{k_i}$，$\mathrm{sg}$ 表示停止梯度。特征和 LQ 码本向量均做 L2 归一化。
@@ -84,7 +84,7 @@ python -m scripts.iacb eval
 每轮保存 `latest.pth`。续训前将 `lq_train.epochs` 设为目标总轮数，下面的命令恢复模型、Adam 状态和已完成轮次。随机裁剪序列不会逐步复现。
 
 ```bash
-python -m scripts.iacb train --checkpoint experiments/IACB/latest.pth
+python -m scripts.iadc train --checkpoint experiments/IADC/latest.pth
 ```
 
 验证使用 LQ 自主预测的索引解码。输出的 `top1` 是全部有效位置的命中率，`usage` 是预测覆盖的码本比例，`tokens` 是有效位置数。PSNR 和 SSIM 按图像等权平均，跳过非有限值和未定义值，无有效值时返回 null。
@@ -92,10 +92,10 @@ python -m scripts.iacb train --checkpoint experiments/IACB/latest.pth
 ## 5. 无 GT 推理
 
 ```bash
-python -m scripts.iacb infer --input datasets/val/lq --output results/IACB
+python -m scripts.iadc infer --input datasets/val/lq --output results/IADC
 ```
 
-可输入单张图或目录，默认加载 `latest.pth`，可用 `--checkpoint` 指定其他 IACB 权重。仅按 LQ 预测索引查询原始 HQ 码本。图像右侧和底部复制补齐，解码后裁回原尺寸，按原相对路径保存 PNG。
+可输入单张图或目录，默认加载 `latest.pth`，可用 `--checkpoint` 指定其他 IADC 权重。仅按 LQ 预测索引查询原始 HQ 码本。图像右侧和底部复制补齐，解码后裁回原尺寸，按原相对路径保存 PNG。
 
 ## 6. 测试与代码
 
@@ -103,6 +103,6 @@ python -m scripts.iacb infer --input datasets/val/lq --output results/IACB
 OMP_NUM_THREADS=1 python -m pytest tests -q
 ```
 
-[双码本实现](archs/iacb.py) · [命令入口](scripts/iacb.py) · [集成测试](tests/test_iacb.py)
+[双码本实现](archs/iadc.py) · [命令入口](scripts/iadc.py) · [集成测试](tests/test_iadc.py)
 
 测试使用微型 VQ 模型和合成图像，覆盖条件均值、教师冻结、梯度、训练、续训、验证、无 GT 推理与教师不匹配检查。示例超参数需要在实际数据上验证。

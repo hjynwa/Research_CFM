@@ -9,7 +9,7 @@ from cfm.image_ops import (check_pair_alignment, crop_to_original, from_stage1_r
                            pad_to_factor, to_stage1_range, valid_latent_mask)
 
 
-class IACB(nn.Module):
+class IADC(nn.Module):
     def __init__(self, teacher, reconstruction=False):
         super().__init__()
         self.input_range = teacher.input_range
