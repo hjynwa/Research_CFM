@@ -1,0 +1,22 @@
+# Example for training from scratch. Match the actual topology for pretrained weights.
+model_type: VQModel
+quantizer_type: VectorQuantizer2
+n_embed: 1024
+embed_dim: 256
+input_range: minus_one_one
+remap: null
+legacy: false
+beta: 0.25
+sane_index_shape: true
+ddconfig:
+  double_z: false
+  z_channels: 256
+  resolution: 256
+  in_channels: 3
+  out_ch: 3
+  ch: 64
+  ch_mult: [1, 2, 4, 4]
+  num_res_blocks: 2
+  attn_resolutions: []
+  dropout: 0.0
+  resamp_with_conv: true

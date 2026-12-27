@@ -1,3 +1,7 @@
+## IACB
+
+[索引对齐双码本训练与推理指南](IACB_README.md)
+
 ## CFM project
 
 See [CFM usage and experiments](CFM_README.md).

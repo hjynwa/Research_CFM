@@ -44,8 +44,8 @@ def _stage1_fp32(device):
         torch.backends.cuda.matmul.allow_tf32 = prev_matmul
 
 
-class FrozenVQAdapter(nn.Module):
-    """Frozen Stage-1 encoder / codebook / decoder with strict index semantics.
+class Stage1VQ(nn.Module):
+    """Stage-1 encoder / codebook / decoder with the original checkpoint keys.
 
     K is the number of original VQVAE codes.
     """
@@ -77,11 +77,27 @@ class FrozenVQAdapter(nn.Module):
         self.post_quant_conv = nn.Conv2d(self.d, self.ddconfig['z_channels'], 1)
         self.decoder = Decoder(**self.ddconfig)
 
+    def forward(self, images_01):
+        x = to_stage1_range(images_01, self.input_range)
+        z, loss, _ = self.quantize(self.quant_conv(self.encoder(x)))
+        y = self.decoder(self.post_quant_conv(z))
+        return from_stage1_range(y, self.input_range), loss
+
+
+class FrozenVQAdapter(Stage1VQ):
+    """Strictly loaded Stage-1 assets for inference and teacher supervision."""
+
+    def __init__(self, stage1_spec):
+        super().__init__(stage1_spec)
         self.metadata = None
         self._verified_consistency = False
         self._stage1_ignored_keys = []
         self.requires_grad_(False)
         super().train(False)
+
+    def forward(self, images_01):
+        self._require_loaded()
+        return super().forward(images_01)
 
     # ------------------------------------------------------------------ state
     def train(self, mode: bool = True):

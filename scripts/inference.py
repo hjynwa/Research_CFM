@@ -17,9 +17,8 @@ from data.cfm_paired_dataset import IMAGE_SUFFIXES, read_rgb_u8_file, rgb_u8_to_
 from scripts.common import load_options
 
 
-@torch.no_grad()
-def restore(opt, input_path, output_path, steps=None, save_indices=False, save_trajectory=False):
-    model = build_model(opt)
+def image_paths(input_path, output_path):
+    """Collect input images and check output paths before writing any file."""
     source = Path(input_path)
     output = Path(output_path)
     if source.is_file():
@@ -38,6 +37,14 @@ def restore(opt, input_path, output_path, steps=None, save_indices=False, save_t
     input_files = {p.resolve() for p, _ in files}
     if any((output / rel).resolve() in input_files for rel in targets):
         raise ValueError('Output would overwrite an input image')
+    return files, targets
+
+
+@torch.no_grad()
+def restore(opt, input_path, output_path, steps=None, save_indices=False, save_trajectory=False):
+    model = build_model(opt)
+    files, targets = image_paths(input_path, output_path)
+    output = Path(output_path)
     for (file, rel), target in zip(files, targets):
         rgb = rgb_u8_to_01(read_rgb_u8_file(str(file)))
         lq = torch.from_numpy(np.ascontiguousarray(rgb.transpose(2, 0, 1))).unsqueeze(0)
